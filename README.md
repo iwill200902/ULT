@@ -13,7 +13,7 @@ C++で制作した、x86_64上で動作するユーザレベルスレッド(ULT)
 `register_main`, `uthread`, `yield`, `remove_thread` の4つのAPIを提供しています。
 
 * **`register_main()`**
-    * main関数のスレッドをULTのThread Cotrol Block (TCB)に登録するための関数です。
+    * main関数のスレッドをULTのThread Control Block (TCB)に登録するための関数です。
     * main関数の先頭で**絶対に**呼ぶ必要があります。
 * **`uthread(*func)`**\
     * 新たなスレッドを作成するための関数です。
@@ -81,7 +81,7 @@ Main: All tasks completed. Shutting down.
 ### **テスト概要**
 多数のスレッド生成・コンテキストスイッチの確実性を検証するために、負荷テストを実施した。
 
-*   **テスト内容**: Geminiを用いて生成したシナリオに基づき、生成可能な最大スレッド数(4096個)を生成・破棄し、スタックオーバーフローやメモリリークが発生しないかを確認。
+*   **テスト内容**: Geminiを用いて生成したシナリオに基づき、生成可能な最大スレッド数(4095個。TCBの1つはメインスレッドが使用)を生成・破棄し、スタックオーバーフローやメモリリークが発生しないかを確認。
 *  **ソースコード**: [`stressTestforAI.cpp`](/tests/stressTestforAI.cpp)
 *   **検証項目**:
     *   高頻度な `yield()` によるコンテキストスイッチの正確性。
@@ -89,7 +89,7 @@ Main: All tasks completed. Shutting down.
 
 ### 確認されたミス (修正済み)
 * [呼び出し規約(ABI)](https://gitlab.com/x86-psABIs/x86-64-ABI)の違反が発覚した。\
-    16ビットアラインメントを違反していたことにより、セグメンテーション フォルトで落散ることが確認できた。
+    スタックの16バイトアラインメントに違反していたことにより、セグメンテーションフォールトで落ちることが確認できた。
 
 ## ビルド方法 (How to build)
 ```Bash
@@ -105,7 +105,7 @@ $ cmake --build build
 カーネルレベルスレッド（KLT）である `std::thread` と、本ライブラリ（ULT）のコンテキストスイッチおよび実行速度の性能比較を実施した。
 
 * **検証内容**: 4,000個のスレッドを生成・実行し、各スレッドが計算の途中で必ず1回明示的に `yield()` を呼び出してコンテキストスイッチを発生させた。また、ソースコードはAIで生成し、最適化はなし(-O0)に設定した。
-* **ソースコード**: [`benchmark_ult.cpp`](/tests/benchmark_ult.cpp), [`benchmark_klt.cpp`](/tests/benchmark_klt.cpp)
+* **ソースコード**: [`benchmark_ult.cpp`](/evaluation/benchmark_ult.cpp), [`benchmark_klt.cpp`](/evaluation/benchmark_klt.cpp)
 
 ### **計測結果**
 4,000スレッドの同時実行において、すべてのスレッドが実行を開始し、コンテキストスイッチを経て安全に全処理を終了するまでの総時間をマイクロ秒（μs）単位で計測した。
